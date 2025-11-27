@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>贴吧发言抓取工具</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top left, #4f46e5 0, #111827 45%, #020617 100%);
+        color: #111827;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      .container {
+        max-width: 1040px;
+        margin: 40px auto;
+        padding: 26px 28px 30px;
+        border-radius: 20px;
+        background:
+          linear-gradient(120deg, rgba(59, 130, 246, 0.16), rgba(236, 72, 153, 0.12)) border-box,
+          radial-gradient(circle at top left, #ffffff 0, #f9fafb 40%, #e5e7eb 100%) padding-box;
+        border: 1px solid transparent;
+        box-shadow: 0 30px 80px rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(22px) saturate(1.2);
+      }
+      .header {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(209, 213, 219, 0.7);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 30px;
+        letter-spacing: 0.04em;
+        background-image: linear-gradient(120deg, #4f46e5, #0ea5e9, #22c55e);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .author {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #111827;
+        padding: 4px 14px;
+        border-radius: 999px;
+        background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.15), rgba(15, 23, 42, 0.04));
+        border: 1px solid rgba(129, 140, 248, 0.7);
+        margin-bottom: 8px;
+      }
+      .author::before {
+        content: "★";
+        font-size: 11px;
+        color: #f97316;
+      }
+      form {
+        margin-bottom: 16px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      label {
+        display: inline-block;
+        min-width: 86px;
+        font-size: 14px;
+        color: #111827;
+      }
+      input[type="text"],
+      input[type="number"] {
+        padding: 7px 11px;
+        width: 260px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.9);
+        background-image: linear-gradient(120deg, #f9fafb, #eef2ff);
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.4);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+      }
+      input[type="text"]:focus,
+      input[type="number"]:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.5), 0 6px 14px rgba(37, 99, 235, 0.35);
+        background-image: linear-gradient(120deg, #ffffff, #e0f2fe);
+        transform: translateY(-1px);
+      }
+      select {
+        padding: 7px 11px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.9);
+        background-color: #f9fafb;
+        background-image: linear-gradient(120deg, #f9fafb, #eef2ff);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+      }
+      select:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.5), 0 6px 14px rgba(37, 99, 235, 0.35);
+        background-image: linear-gradient(120deg, #ffffff, #e0f2fe);
+        transform: translateY(-1px);
+      }
+      button {
+        padding: 8px 20px;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+        color: #fff;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.45);
+        transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .error {
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        background: #ffecec;
+        color: #c00;
+      }
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .user-info img {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid #eee;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+        font-size: 15px;
+      }
+      th,
+      td {
+        border: 1px solid #e0e0e0;
+        padding: 8px;
+        vertical-align: top;
+      }
+      th {
+        background: #fafafa;
+      }
+      .reply {
+        max-width: 480px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .actions {
+        margin-top: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: radial-gradient(circle at top left, rgba(79, 70, 229, 0.06), rgba(15, 23, 42, 0.01));
+        border: 1px solid rgba(148, 163, 184, 0.45);
+      }
+      .hint {
+        font-size: 13px;
+        color: #4b5563;
+      }
+      .stats {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+      .stat-card {
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: radial-gradient(circle at top left, rgba(79, 70, 229, 0.08), rgba(15, 23, 42, 0.02));
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      }
+      .stat-label {
+        font-size: 12px;
+        color: #6b7280;
+        margin-bottom: 4px;
+      }
+      .stat-value {
+        font-size: 18px;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 2px;
+      }
+      .stat-desc {
+        font-size: 12px;
+        color: #9ca3af;
+      }
+      #progress-bar {
+        transition: width 0.35s ease;
+        background: linear-gradient(90deg, #22c55e, #0ea5e9, #4f46e5);
+      }
+      table tbody tr:hover {
+        background: #f3f4ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>贴吧发言抓取工具（查发言·新）</h1>
+        <div class="author">
+          作者：一只小大志（当前时间：<span id="current-time">{% if now_cn %}{{ now_cn }}{% endif %}</span>）
+        </div>
+        <p class="hint">查发言（新）接口工具，拉取用户近期发言，并支持导出为 CSV / TXT。</p>
+      </div>
+
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      <form id="search-form" method="post" action="/search">
+        <div class="field">
+          <label>查询方式：</label>
+          <select name="method">
+            <option value="username" {% if results and results.method == 'username' %}selected{% endif %}>用户名</option>
+            <option value="uid" {% if results and results.method == 'uid' %}selected{% endif %}>UID</option>
+            <option value="nickname" {% if results and results.method == 'nickname' %}selected{% endif %}>昵称</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>用户值：</label>
+          <input
+            type="text"
+            name="user"
+            value="{% if results %}{{ results.user_value }}{% endif %}"
+            placeholder="请输入用户名 / UID / 昵称"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label>最大页数：</label>
+          <input
+            type="number"
+            name="max_pages"
+            min="1"
+            max="1000"
+            value="{% if results %}{{ results.max_pages }}{% else %}5{% endif %}"
+          />
+          <label style="margin-left: 8px">
+            <input type="checkbox" id="all-pages-checkbox" name="all_pages" value="1" /> 抓取全部
+          </label>
+          <span class="hint">一次最多抓取的页数；勾选“抓取全部”则会一直抓到没有更多为止。</span>
+        </div>
+
+        <button type="submit">查询并抓取所有页</button>
+      </form>
+
+      <div id="progress-area" class="hint" style="margin-top: 12px; display: none">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px">
+          <div id="progress-text">等待开始抓取…</div>
+          <div style="display: flex; gap: 6px; align-items: center">
+            <button
+              type="button"
+              id="resume-btn"
+              style="display: none; padding: 4px 10px; font-size: 12px; box-shadow: none; background: linear-gradient(135deg, #22c55e, #16a34a)"
+            >
+              继续抓取
+            </button>
+            <button
+              type="button"
+              id="stop-btn"
+              style="display: none; padding: 4px 10px; font-size: 12px; box-shadow: none; background: linear-gradient(135deg, #f97316, #ef4444)"
+            >
+              停止抓取
+            </button>
+          </div>
+        </div>
+        <div style="width: 100%; background: #eee; border-radius: 4px; overflow: hidden">
+          <div id="progress-bar" style="width: 0; height: 8px; background: #409EFF"></div>
+        </div>
+      </div>
+
+      <div id="user-area" class="user-info" style="display: none"></div>
+
+      <div id="stats-area" class="stats" style="display: none"></div>
+
+      <div id="actions-area" class="actions" style="display: none">
+        <div class="hint">提示：导出的 CSV 使用 UTF-8-BOM 编码，Excel 可直接打开。</div>
+        <form id="export-form">
+          <button type="button" id="export-csv-btn">导出为 CSV</button>
+        </form>
+        <form id="export-txt-form">
+          <button type="button" id="export-txt-btn">导出为 TXT</button>
+        </form>
+      </div>
+
+      <div id="results-container" style="margin-top: 12px"></div>
+    </div>
+    <script>
+      (function () {
+        const form = document.getElementById("search-form");
+        const progressArea = document.getElementById("progress-area");
+        const progressText = document.getElementById("progress-text");
+        const progressBar = document.getElementById("progress-bar");
+        const stopBtn = document.getElementById("stop-btn");
+        const resumeBtn = document.getElementById("resume-btn");
+        const userArea = document.getElementById("user-area");
+        const actionsArea = document.getElementById("actions-area");
+        const statsArea = document.getElementById("stats-area");
+        const exportForm = document.getElementById("export-form");
+        const exportTxtForm = document.getElementById("export-txt-form");
+        const exportCsvBtn = document.getElementById("export-csv-btn");
+        const exportTxtBtn = document.getElementById("export-txt-btn");
+        const resultsContainer = document.getElementById("results-container");
+        const allPagesCheckbox = document.getElementById("all-pages-checkbox");
+        const maxPagesInput = form.querySelector('input[name="max_pages"]');
+        let pollTimer = null;
+        let currentJobId = null;
+        let lastResult = null;
+
+        if (allPagesCheckbox && maxPagesInput) {
+          allPagesCheckbox.addEventListener("change", function () {
+            maxPagesInput.disabled = allPagesCheckbox.checked;
+          });
+        }
+
+        function buildFilename(ext) {
+          const user = (lastResult && lastResult.user) || {};
+          const inputValue = (lastResult && lastResult.user_value) || "";
+          const displayName =
+            user.nickname ||
+            user.name ||
+            user.username ||
+            user.uid ||
+            inputValue ||
+            "user";
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          const ts =
+            now.getFullYear().toString() +
+            pad(now.getMonth() + 1) +
+            pad(now.getDate()) +
+            "_" +
+            pad(now.getHours()) +
+            pad(now.getMinutes()) +
+            pad(now.getSeconds());
+          const safeName = String(displayName).replace(/[^0-9a-zA-Z\u4e00-\u9fa5_-]/g, "_");
+          return `${ts}_${safeName}.${ext}`;
+        }
+
+        function triggerDownload(content, mime, filename) {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        function resetUI() {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+          currentJobId = null;
+          progressArea.style.display = "none";
+          userArea.style.display = "none";
+          actionsArea.style.display = "none";
+          if (statsArea) {
+            statsArea.style.display = "none";
+            statsArea.innerHTML = "";
+          }
+          if (resumeBtn) {
+            resumeBtn.style.display = "none";
+          }
+          resultsContainer.innerHTML = "";
+        }
+
+        function updateProgress(data) {
+          const pagesFetched = data.pages_fetched || 0;
+          const maxPages = data.max_pages || 1;
+          const count = data.count || 0;
+          const allPages = data.all_pages || false;
+
+          progressArea.style.display = "block";
+
+          if (allPages) {
+            progressText.textContent = `正在抓取（全部）：已获取 ${count} 条发言记录，已抓 ${pagesFetched} 页…`;
+            progressBar.style.width = "100%";
+            return;
+          }
+
+          const percent = Math.max(0, Math.min(100, Math.round((pagesFetched / maxPages) * 100)));
+          progressText.textContent = `正在抓取：已获取 ${count} 条发言记录，${pagesFetched} / ${maxPages} 页…`;
+          progressBar.style.width = percent + "%";
+        }
+
+        function renderResults(data) {
+          const user = data.user || {};
+          const posts = data.posts || [];
+          const allPages = data.all_pages || false;
+
+          lastResult = data;
+
+          // user info
+          const displayName =
+            user.nickname ||
+            user.name ||
+            user.username ||
+            user.uid ||
+            data.user_value ||
+            "未知";
+          let html = "";
+          if (user.avatar) {
+            html += `<img src="${user.avatar}" alt="avatar" />`;
+          }
+          html += `<div><div><strong>昵称：</strong>${displayName}</div>`;
+          if (allPages) {
+            html += `<div class="hint">本次共抓取 ${posts.length} 条发言记录；已抓 ${data.pages_fetched} 页（全部模式）。</div></div>`;
+          } else {
+            html += `<div class="hint">本次共抓取 ${posts.length} 条发言记录；请求了 ${data.pages_fetched} / ${data.max_pages} 页。</div></div>`;
+          }
+          userArea.innerHTML = html;
+          userArea.style.display = "flex";
+
+          // stats
+          if (statsArea) {
+            statsArea.style.display = "grid";
+            const modeText = allPages ? "全部抓取" : `最多 ${data.max_pages || 0} 页`;
+            const modeDesc = allPages ? "拉满直到没有更多页" : "受最大页数限制";
+            statsArea.innerHTML = `
+              <div class="stat-card">
+                <div class="stat-label">本次抓取条数</div>
+                <div class="stat-value">${posts.length}</div>
+                <div class="stat-desc">当前展示的发言记录总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">已抓取页数</div>
+                <div class="stat-value">${data.pages_fetched || 0}</div>
+                <div class="stat-desc">接口已完成的翻页次数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">抓取模式</div>
+                <div class="stat-value">${modeText}</div>
+                <div class="stat-desc">${modeDesc}</div>
+              </div>
+            `;
+          }
+
+          // actions / export
+          actionsArea.style.display = "flex";
+
+          // table
+          let table = "";
+          table += "<table><thead><tr>";
+          table += '<th style="width:6%">序号</th>';
+          table += '<th style="width:38%">标题（近期回复）</th>';
+          table += '<th style="width:41%">回复内容</th>';
+          table += '<th style="width:15%">链接</th>';
+          table += "</tr></thead><tbody>";
+          posts.forEach((p, idx) => {
+            const title = p.title || "";
+            const reply = p.reply || "";
+            const href = p.href || "";
+            table += "<tr>";
+            table += `<td>${idx + 1}</td>`;
+            table += "<td>";
+            if (href) {
+              table += `<a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>`;
+            } else {
+              table += title;
+            }
+            table += "</td>";
+            table += `<td class="reply">${reply}</td>`;
+            table += "<td>";
+            if (href) {
+              table += `<a href="${href}" target="_blank" rel="noopener noreferrer">打开</a>`;
+            }
+            table += "</td>";
+            table += "</tr>";
+          });
+          table += "</tbody></table>";
+          resultsContainer.innerHTML = table;
+        }
+
+        function startPolling(jobId) {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+          }
+          currentJobId = jobId;
+          pollTimer = setInterval(() => {
+            fetch(`/api/status?job_id=${encodeURIComponent(jobId)}`)
+              .then((res) => res.json())
+              .then((data) => {
+                if (data.error && !data.status) {
+                  progressArea.style.display = "block";
+                  progressText.textContent = data.error;
+                  progressBar.style.width = "0";
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  return;
+                }
+
+                updateProgress(data);
+
+                if (data.status === "done") {
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  renderResults(data);
+                  if (data.all_pages) {
+                    progressText.textContent = `抓取完成（全部）：共 ${data.count} 条，已抓 ${data.pages_fetched} 页。`;
+                  } else {
+                    progressText.textContent = `抓取完成：共 ${data.count} 条，${data.pages_fetched} / ${data.max_pages} 页。`;
+                  }
+                  if (stopBtn) {
+                    stopBtn.style.display = "none";
+                  }
+                  if (resumeBtn) {
+                    resumeBtn.style.display = "none";
+                  }
+                } else if (data.status === "stopped") {
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  renderResults(data);
+                  progressText.textContent = `已手动停止：共 ${data.count} 条，已抓 ${data.pages_fetched} 页。`;
+                  if (stopBtn) {
+                    stopBtn.style.display = "none";
+                  }
+                  if (resumeBtn) {
+                    resumeBtn.style.display = "inline-block";
+                  }
+                } else if (data.status === "error") {
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  // 如果本次状态返回中已有部分数据，仍然展示出来，并提示为部分结果
+                  if (data.posts && Array.isArray(data.posts) && data.posts.length > 0) {
+                    renderResults(data);
+                    const msg = data.error || "抓取过程中出现错误";
+                    progressText.textContent = `${msg}，仅展示已抓到的 ${data.count} 条记录。`;
+                  } else if (lastResult && Array.isArray(lastResult.posts) && lastResult.posts.length > 0) {
+                    // 如果当前返回没有 posts，但之前有成功结果，则退回展示上一次成功的结果
+                    renderResults(lastResult);
+                    const msg = data.error || "抓取过程中出现错误";
+                    const count = lastResult.count || lastResult.posts.length;
+                    progressText.textContent = `${msg}，仅展示已抓到的 ${count} 条记录。`;
+                  } else {
+                    progressText.textContent = data.error || "抓取过程中出现错误";
+                  }
+                  if (stopBtn) {
+                    stopBtn.style.display = "none";
+                  }
+                  if (resumeBtn) {
+                    resumeBtn.style.display = "inline-block";
+                  }
+                }
+              })
+              .catch((err) => {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                progressArea.style.display = "block";
+                // 轮询阶段网络错误，如果已有部分结果，则继续展示已有数据
+                if (lastResult && Array.isArray(lastResult.posts) && lastResult.posts.length > 0) {
+                  renderResults(lastResult);
+                  const count = lastResult.count || lastResult.posts.length;
+                  progressText.textContent = "网络错误：" + err + "，仅展示已抓到的 " + count + " 条记录。";
+                } else {
+                  progressText.textContent = "网络错误：" + err;
+                }
+                progressBar.style.width = "0";
+              });
+          }, 1000);
+        }
+
+        if (stopBtn) {
+          stopBtn.addEventListener("click", function () {
+            if (!currentJobId) {
+              return;
+            }
+            progressArea.style.display = "block";
+            progressText.textContent = "正在请求停止抓取…";
+            const body = new URLSearchParams();
+            body.append("job_id", currentJobId);
+            fetch("/api/stop", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+              body: body.toString(),
+            }).catch(() => {
+              // 即使停止请求本身出错，也不影响后续轮询结果展示
+            });
+          });
+        }
+
+        if (resumeBtn) {
+          resumeBtn.addEventListener("click", function () {
+            if (!currentJobId) {
+              progressArea.style.display = "block";
+              progressText.textContent = "当前没有可继续的任务，请先发起一次抓取。";
+              return;
+            }
+
+            progressArea.style.display = "block";
+            progressText.textContent = "正在继续抓取任务…";
+            progressBar.style.width = "0";
+
+            const body = new URLSearchParams();
+            body.append("job_id", currentJobId);
+
+            fetch("/api/resume", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+              body: body.toString(),
+            })
+              .then((res) => res.json())
+              .then((data) => {
+                if (data.error) {
+                  progressText.textContent = data.error;
+                  if (resumeBtn) {
+                    resumeBtn.style.display = "inline-block";
+                  }
+                  return;
+                }
+                if (!data.job_id) {
+                  progressText.textContent = "继续任务失败：缺少 job_id";
+                  if (resumeBtn) {
+                    resumeBtn.style.display = "inline-block";
+                  }
+                  return;
+                }
+                startPolling(data.job_id);
+                if (stopBtn) {
+                  stopBtn.style.display = "inline-block";
+                }
+                if (resumeBtn) {
+                  resumeBtn.style.display = "none";
+                }
+              })
+              .catch((err) => {
+                progressText.textContent = "继续任务时网络错误：" + err;
+                progressBar.style.width = "0";
+                if (resumeBtn) {
+                  resumeBtn.style.display = "inline-block";
+                }
+              });
+          });
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          resetUI();
+
+          const formData = new FormData(form);
+
+          progressArea.style.display = "block";
+          progressText.textContent = "正在启动抓取任务…";
+          progressBar.style.width = "0";
+
+          fetch("/api/start", {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              if (data.error) {
+                progressText.textContent = data.error;
+                progressBar.style.width = "0";
+                return;
+              }
+              if (!data.job_id) {
+                progressText.textContent = "启动任务失败：缺少 job_id";
+                return;
+              }
+              startPolling(data.job_id);
+              if (stopBtn) {
+                stopBtn.style.display = "inline-block";
+              }
+            })
+            .catch((err) => {
+              // 启动任务阶段的网络错误，如果之前已经有查询结果，则展示旧结果
+              if (lastResult && Array.isArray(lastResult.posts) && lastResult.posts.length > 0) {
+                renderResults(lastResult);
+                progressText.textContent = "网络错误：" + err + "，仅展示上一次已抓到的 " + (lastResult.count || lastResult.posts.length) + " 条记录。";
+              } else {
+                progressText.textContent = "网络错误：" + err;
+              }
+              progressBar.style.width = "0";
+            });
+        });
+
+        if (exportCsvBtn) {
+          exportCsvBtn.addEventListener("click", function () {
+            if (!lastResult || !Array.isArray(lastResult.posts)) {
+              progressArea.style.display = "block";
+              progressText.textContent = "当前没有可导出的数据，请先完成一次查询。";
+              return;
+            }
+
+            const posts = lastResult.posts;
+            progressArea.style.display = "block";
+            progressText.textContent = "正在生成 CSV 导出文件…";
+
+            const header = ["标题", "回复内容", "链接"];
+            const rows = [header];
+            posts.forEach((p) => {
+              rows.push([p.title || "", p.reply || "", p.href || ""]);
+            });
+
+            const escapeCell = (cell) => {
+              const s = String(cell ?? "");
+              if (/[",\n]/.test(s)) {
+                return '"' + s.replace(/"/g, '""') + '"';
+              }
+              return s;
+            };
+
+            const csv = rows
+              .map((row) => row.map(escapeCell).join(","))
+              .join("\r\n");
+
+            const content = "\ufeff" + csv; // UTF-8 BOM
+            const filename = buildFilename("csv");
+            triggerDownload(content, "text/csv;charset=utf-8;", filename);
+            progressText.textContent = "CSV 导出已开始下载。";
+          });
+        }
+
+        if (exportTxtBtn) {
+          exportTxtBtn.addEventListener("click", function () {
+            if (!lastResult || !Array.isArray(lastResult.posts)) {
+              progressArea.style.display = "block";
+              progressText.textContent = "当前没有可导出的数据，请先完成一次查询。";
+              return;
+            }
+
+            const posts = lastResult.posts;
+            progressArea.style.display = "block";
+            progressText.textContent = "正在生成 TXT 导出文件…";
+
+            const user = lastResult.user || {};
+            const displayName =
+              user.nickname ||
+              user.name ||
+              user.username ||
+              user.uid ||
+              lastResult.user_value ||
+              "未知";
+
+            const lines = [];
+            const clean = (s) => String(s ?? "").replace(/\r?\n/g, " ").replace(/\t/g, " ");
+
+            // 头部信息
+            if (user.uid) {
+              lines.push(`用户: ${displayName} (uid: ${user.uid})`);
+            } else {
+              lines.push(`用户: ${displayName}`);
+            }
+            lines.push(`查询方式: ${lastResult.method || ""}, 查询值: ${lastResult.user_value || ""}`);
+            if (lastResult.fname) {
+              lines.push(`贴吧: ${lastResult.fname}`);
+            }
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, "0");
+            const ts =
+              now.getFullYear() +
+              "-" +
+              pad(now.getMonth() + 1) +
+              "-" +
+              pad(now.getDate()) +
+              " " +
+              pad(now.getHours()) +
+              ":" +
+              pad(now.getMinutes()) +
+              ":" +
+              pad(now.getSeconds());
+            lines.push(`查询时间: ${ts}`);
+            lines.push("");
+
+            // 数据行：序号\t链接\t标题\t内容
+            posts.forEach((p, idx) => {
+              const title = p.title || "";
+              const href = p.href || "";
+              const reply = p.reply || "";
+              lines.push(`${idx + 1}\t${href}\t${clean(title)}\t${clean(reply)}`);
+            });
+
+            const content = "\ufeff" + lines.join("\n");
+            const filename = buildFilename("txt");
+            triggerDownload(content, "text/plain;charset=utf-8;", filename);
+            progressText.textContent = "TXT 导出已开始下载。";
+          });
+        }
+
+        // 实时更新时间显示
+        (function setupClock() {
+          const el = document.getElementById("current-time");
+          if (!el) return;
+
+          function pad(n) {
+            return String(n).padStart(2, "0");
+          }
+
+          function update() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = pad(now.getMonth() + 1);
+            const d = pad(now.getDate());
+            const hh = pad(now.getHours());
+            const mm = pad(now.getMinutes());
+            const ss = pad(now.getSeconds());
+            el.textContent = `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+          }
+
+          update();
+          setInterval(update, 1000);
+        })();
+      })();
+    </script>
+  </body>
+</html>
